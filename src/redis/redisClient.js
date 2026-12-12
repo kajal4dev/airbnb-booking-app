@@ -25,13 +25,13 @@ const client = createClient({
 // const result = await client.get('foo');
 // console.log(result) ;
 client.on("error",(error)=>{
-    console.log("Raid client error:",error);
+    console.log("Redis client error:",error);
 });
 client.on("connect",()=>{
     console.log("connecting");
 });
 client.on("ready",()=>{
-    console.log("Radis is ready");
+    console.log("Redis is ready");
 });
 client.connect();
 

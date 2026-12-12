@@ -6,9 +6,9 @@ const login =async(req,res)=>{
 try{
 const{email,password} = req.body;
 
-if(!email || !password){
-    return res.status(400).json({"message":"Input fields are required"});
-}
+// if(!email || !password){
+//     return res.status(400).json({"message":"Input fields are required"});
+// }
 
 const user = await User.findOne({email}).select("+password");
 

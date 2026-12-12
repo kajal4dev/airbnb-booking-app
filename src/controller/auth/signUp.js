@@ -1,33 +1,36 @@
 import bcrypt from "bcrypt";
 import User from "../../model/User.model.js";
-const signUp = async(req,resp)=>{
+import sendResponse from "../../utils/sendResponse.js";
+import { StatusCodes } from "http-status-codes";
+import ApiResponse from "../../utils/ApiResponse.js";
+
+const signUp = async(req,res,next)=>{
     try{
-        const {name,email,password,roles} = req.body;
-        const emailRegex=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if(!name || !email || !password ){
-            return resp.status(400).json({"message":"Input fields are required"});
-        }
-        if(password.length < 10){
-            return resp.status(400).json({"message":"Password length must be greater than 10"});
-        }
-        if(!emailRegex.test(email.trim())){
-            return resp.status(400).json({"message":"envalid email"});
-
-        }
+        const {firstName,lastName,email,password} = req.body;
         const hashPassword = await bcrypt.hash(password,10);
+
+        const existingUser = await User.findOne({email});
+
+        if(existingUser){
+            return sendResponse(res, new ApiResponse(StatusCodes.CONFLICT, "Email already exists" ));
+        }
         const user = await User.create({
-            name,
+            firstName,
+            lastName,
             email,
-            password:hashPassword
+            password:hashPassword,
+            role:"guest"
         })
+        if(!user){
+            return sendResponse(res,new ApiResponse(StatusCodes.INTERNAL_SERVER_ERROR,"Failed to create user"));
+        }
         if(user){
-            return resp.status(201).json({"message":"User created successfully"});
+            return sendResponse(res,new ApiResponse(StatusCodes.CREATED,"User created successfully",user));
         }
 
     }catch(error){
         console.log(error.message);
-            return resp.status(500).json({"message":"Failed to create User"});
+        next(error);
     }
 }
  export default signUp;
