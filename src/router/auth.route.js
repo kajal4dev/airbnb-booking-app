@@ -2,13 +2,14 @@ import {Router} from "express";
 import signUp from "../controller/auth/signUp.js";
 import login from "../controller/auth/login.js";
 import refresh from  "../controller/auth/refresh.js";
-import {signUpSchema} from "../validations/user/signUp.validation.js";
+import {signUpSchema} from "../validations/auth/signUp.validation.js";
 import { validate } from "../middleware/validate.js";
 import signupLimiter from "../middleware/signupLimiter.js";
+import {loginValidationSchema} from "../validations/auth/login.validation.js";
 
 const router = Router();
 router.post("/signUp",signupLimiter,validate(signUpSchema),signUp);
-router.post("/login",login);
+router.post("/login",validate(loginValidationSchema),login);
 router.post("/refresh",refresh);
 
 export default router;

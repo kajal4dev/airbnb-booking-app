@@ -6,17 +6,14 @@ const login =async(req,res)=>{
 try{
 const{email,password} = req.body;
 
-// if(!email || !password){
-//     return res.status(400).json({"message":"Input fields are required"});
-// }
-
+// const normalizedEmail = email.toLowerCase().trim();
 const user = await User.findOne({email}).select("+password");
 
 if(!user){
     return res.status(404).json({"message":"User not found"});
 }
 const hashPassword = user.password;
-const  isPasswordValid = bcrypt.compare(password,hashPassword);
+const  isPasswordValid = await bcrypt.compare(password,hashPassword);
 if(!isPasswordValid){
     return res.status(401).json({"message":"Invalid Password"});
 }
