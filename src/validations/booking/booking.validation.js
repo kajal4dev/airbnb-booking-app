@@ -23,9 +23,8 @@ export const bookingValidationSchema = Joi.object({
 
     roomCount: Joi.number()
         .integer()
+        .positive()
         .min(1)
         .required(),
-    
-    paymentId:Joi.string()
 
 });

@@ -3,28 +3,31 @@ import Inventory from "../../model/Inventory.model.js";
 import Room from "../../model/Room.model.js";
 import Hotel from "../../model/Hotel.model.js";
 import mongoose from "mongoose";
+import dayjs from "dayjs";
+import ApiResponse from "../../utils/ApiResponse.js";
+import sendResponse from "../../utils/sendResponse.js"; 
+import { StatusCodes } from "http-status-codes";
 
 export const booking =async(req,res) =>{
-    const session = await mongoose.startSession();
+
+    // withTransaction() automatically aborts the transaction if an error is thrown inside its callback.
+// So you do not need to manually call session.abortTransaction() in your current implementation.
+
+
+    let session;
     try{
+        session = await mongoose.startSession();
         const {hotelId,roomId,roomCount,checkIn,checkOut}=req.body;
         const userId = req.userId;
         
-        if(!Number.isInteger(roomCount)){
-            return res.status(400).json({message:"valid room count required"});
-        }
-        const checkInDate = new Date(checkIn);
-        const checkOutDate = new Date(checkOut);
+        // const checkInDate = new Date(checkIn);
+        // const checkOutDate = new Date(checkOut);
+        // const milisecondsPerDay= 24*60*60*1000;
 
-        if(checkOutDate <= checkInDate){
-            return res.status(400).json({message:"Checkout date must be greater than chek in date"});
-        }
-
-        const milisecondsPerDay= 24*60*60*1000;
-
-        const expectedNight = (checkOutDate - checkInDate) / milisecondsPerDay;
-
-         let booking;
+        // const expectedNight = (checkOutDate - checkInDate) / milisecondsPerDay;
+        const expectedNight = dayjs(checkOut).diff(dayjs(checkIn),"day");
+         
+        let booking;
          await session.withTransaction(async()=>{
         const hotel = await Hotel.findById(hotelId).session(session);
     
@@ -41,13 +44,18 @@ export const booking =async(req,res) =>{
             error.status=404;
             throw error;        }
         
+        if(room.hotelId.toString() !== hotelId){
+            const error= new Error("room not belongs to this hotel");
+            error.status=404;
+            throw error;
+        }
 
         const inventories = await Inventory.find({
             hotelId,
             roomId,
             date:{
-                $gte:checkInDate,
-                $lt:checkOutDate
+                $gte:checkIn,
+                $lt:checkOut
             }
         }).session(session).sort({date:1});
 
@@ -65,19 +73,17 @@ export const booking =async(req,res) =>{
         });
 
         if(unavaliableInventory){
-            const error= new Error("Inventory not available for all selected dates");
+            const error= new Error("Room availability changed.Please select another date");
             error.status=409;
             throw error;
         }
-
-            //payment api which return success for cuccessful payment
            
-            const paymentSuccess =true;
-            if(!paymentSuccess){
-                 const error= new Error("Inventory not available for all selected datePayment required");
-                    error.status=402;
-                    throw error;
-            }
+            // const paymentSuccess =true;
+            // if(!paymentSuccess){
+            //      const error= new Error("Inventory not available for all selected datePayment required");
+            //         error.status=402;
+            //         throw error;
+            // }
 
             const updates = await Inventory.bulkWrite(
                 inventories.map((inventory)=>({
@@ -113,10 +119,11 @@ export const booking =async(req,res) =>{
                     hotelId,
                     roomId,
                     userId,
+                    roomCount,
                     checkInDate:checkIn,
                     checkOutDate:checkOut,
-                    status:"confirm",
-                    paymentId:"ghdghghjkhjhjahkk"
+                    status:"pending",
+                    paymentId:null
         }],
     {session});
             if(!booking){

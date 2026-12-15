@@ -1,6 +1,9 @@
 import User from "../../model/User.model.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import ApiResponse from "../../utils/ApiResponse.js";
+import sendResponse from "../../utils/sendResponse.js";
+import { StatusCodes } from "http-status-codes";
 
 const login =async(req,res)=>{
 try{
@@ -10,31 +13,38 @@ const{email,password} = req.body;
 const user = await User.findOne({email}).select("+password");
 
 if(!user){
-    return res.status(404).json({"message":"User not found"});
+    return sendResponse(res, new ApiResponse(StatusCodes.NOT_FOUND,"User not found"))
 }
 const hashPassword = user.password;
 const  isPasswordValid = await bcrypt.compare(password,hashPassword);
 if(!isPasswordValid){
-    return res.status(401).json({"message":"Invalid Password"});
+    return sendResponse(res, new ApiResponse(StatusCodes.UNAUTHORIZED,"Invalid Password"))
+
+}
+if(!process.env.JWT_ACCESS_SECRET ||
+    !process.env.JWT_REFRESH_SECRET ||
+    !process.env.JWT_ACCESS_EXPIRES_IN ||
+    !process.env.JWT_REFRESH_EXPIRES_IN 
+){
+    throw new Error("Environment variables are missing");
 }
 
 const accessToken = jwt.sign(
         {userId : user._id.toString()},
-        process.env.JWT_ACCESS_SECRATE,
+        process.env.JWT_ACCESS_SECRET,
         {expiresIn: process.env.JWT_ACCESS_EXPIRES_IN}
 );
 
 const refreshToken = jwt.sign(
     {userId:user._id.toString()},
-    process.env.JWT_REFRESH_SECRATE,
+    process.env.JWT_REFRESH_SECRET,
     {expiresIn:process.env.JWT_REFRESH_EXPIRES_IN}
 );
 
-return res.status(200).json({"message":"User loggedIn successfully",accessToken:accessToken,refreshToken:refreshToken});
+    return sendResponse(res, new ApiResponse(StatusCodes.OK,"User loggedIn successfully",{accessToken,refreshToken}))
 
 }catch(error){
     console.log(error.message);
-    return res.status(500).json({"message":"Failed to login"});
-}
+    return sendResponse(res, new ApiResponse(StatusCodes.INTERNAL_SERVER_ERROR,"Failed to login"))}
 }
 export default login;

@@ -8,9 +8,18 @@ try{
     }
 
     const token = authHeader.split(' ')[1];
-    const decode = jwt.verify(token, process.env.JWT_ACCESS_SECRATE);
+
+    if(!process.env.JWT_ACCESS_SECRET
+){
+    throw new Error("Jwt access secret environment variable is missing");
+}
+    const decode = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
     req.userId = decode.userId;
-    console.log(req.userId);
+
+    if(!token){
+
+    }
+    
     next();
     }catch(error){
         if(error === "jsonwebTokenError"|| error === "TimeExpiredError"){

@@ -20,6 +20,10 @@ const bookingSchema = new mongoose.Schema({
             enum:["confirm","pending","cancel"],
             required: true
         },
+        paymentStatus:{
+            type:String,
+            default:null
+        },
         checkInDate:{
             type:Date,
             required: true
@@ -35,7 +39,7 @@ const bookingSchema = new mongoose.Schema({
         },
         paymentId:{
              type:String,
-            required: true
+            default: null
         }
 },
 {
